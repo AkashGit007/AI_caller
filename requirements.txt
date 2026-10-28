@@ -1,0 +1,8 @@
+elevenlabs
+python-dotenv
+fastapi
+uvicorn
+pandas
+openpyxl
+pytest
+httpx

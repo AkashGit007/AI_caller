@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robofest India caller</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f2f4f8; --surface:#ffffff; --ink:#0f1b2d; --muted:#5d6b82; --line:#dde3ec;
+  --blue:#2551ff; --blue-soft:#e6ecff; --green:#12875b; --green-soft:#dff5ea;
+  --amber:#a36a00; --amber-soft:#fff1cf; --red:#c63a3a; --red-soft:#fde4e4; --grey-soft:#e9edf3;
+  --shadow:0 1px 2px rgba(15,27,45,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#0b1220; --surface:#121b2e; --ink:#e8edf6; --muted:#93a1ba; --line:#24314b;
+    --blue:#6f8cff; --blue-soft:#1b2a57; --green:#4fd19b; --green-soft:#10332a;
+    --amber:#f2bd4b; --amber-soft:#3a2d0c; --red:#ff7b7b; --red-soft:#3d1b1b; --grey-soft:#1c2740;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink);
+  font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.hidden{display:none!important}
+
+/* top bar */
+header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar{max-width:1280px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.mark{width:26px;height:26px;border-radius:8px;background:var(--ink);display:grid;place-items:center}
+.mark i{display:block;width:10px;height:10px;border-radius:50%;background:var(--blue)}
+nav{display:flex;gap:4px;margin-left:8px}
+nav button{background:none;border:0;padding:8px 12px;border-radius:8px;font-weight:600;color:var(--muted);cursor:pointer}
+nav button:hover{background:var(--grey-soft)}
+nav button[aria-selected=true]{color:var(--ink);background:var(--grey-soft)}
+.spacer{flex:1}
+.mode{padding:5px 12px;border-radius:99px;font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:8px}
+.mode.dry{background:var(--amber-soft);color:var(--amber)}
+.mode.live{background:var(--red-soft);color:var(--red)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.mode.live .dot{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.mode.live .dot{animation:none}}
+
+main{max-width:1280px;margin:0 auto;padding:24px}
+h1,h2,h3{margin:0;letter-spacing:-.015em}
+h2{font-size:15px;font-weight:700}
+.sub{color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--grey-soft)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.stop{background:var(--red-soft);border-color:transparent;color:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+@media (max-width:900px){.hero{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:var(--shadow)}
+.today{display:flex;flex-direction:column;gap:18px}
+.today .row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.big{font-size:56px;font-weight:800;line-height:1;letter-spacing:-.035em}
+.big small{font-size:20px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+.track{height:12px;background:var(--grey-soft);border-radius:99px;overflow:hidden}
+.track b{display:block;height:100%;background:var(--blue);border-radius:99px;transition:width .6s ease}
+.state{display:flex;align-items:center;gap:8px;font-weight:700}
+.state .dot{color:var(--muted)}
+.state.on .dot{color:var(--green)}
+.state.on{color:var(--green)}
+.lines{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.line{width:46px;height:30px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);display:grid;place-items:center;
+  color:var(--muted);font-size:11px;font-weight:700}
+.line.busy{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.note{border-radius:10px;padding:10px 14px;background:var(--amber-soft);color:var(--amber);font-weight:600}
+.note.window{background:var(--grey-soft);color:var(--muted)}
+
+/* outcomes */
+.bars{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.bar-row{display:grid;grid-template-columns:136px 1fr 36px;gap:10px;align-items:center}
+.bar-row span:first-child{color:var(--muted);font-weight:600}
+.bar-row .t{height:10px;background:var(--grey-soft);border-radius:99px;overflow:hidden}
+.bar-row .t b{display:block;height:100%;border-radius:99px;transition:width .6s ease}
+.bar-row .n{text-align:right;font-weight:700}
+.empty{color:var(--muted);padding:18px 0}
+
+/* facts strip */
+.facts{display:flex;gap:36px;flex-wrap:wrap;margin:22px 4px 8px}
+.facts div{display:flex;flex-direction:column}
+.facts strong{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.facts span{color:var(--muted);font-weight:600}
+.pipeline{display:flex;height:12px;border-radius:99px;overflow:hidden;gap:2px;margin-top:14px}
+.pipeline i{display:block;min-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;color:var(--muted);font-weight:600}
+.legend em{font-style:normal;display:flex;align-items:center;gap:6px}
+.legend em::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--c)}
+
+/* tables */
+.tools{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.tools input,.tools select,.form input{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 12px;min-width:220px}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:860px}
+th{text-align:left;font-weight:700;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.sum{max-width:360px;color:var(--muted)}
+td.num{white-space:nowrap}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:12.5px;white-space:nowrap}
+.c-green{background:var(--green-soft);color:var(--green)}
+.c-blue{background:var(--blue-soft);color:var(--blue)}
+.c-amber{background:var(--amber-soft);color:var(--amber)}
+.c-red{background:var(--red-soft);color:var(--red)}
+.c-grey{background:var(--grey-soft);color:var(--muted)}
+
+.form{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.panel.narrow{max-width:640px}
+
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login .panel{width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px}
+.login input{width:100%;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:11px 12px}
+.err{color:var(--red);font-weight:600;min-height:20px}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;
+  border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<section id="login" class="login hidden">
+  <div class="panel">
+    <div class="brand"><span class="mark"><i></i></span>Robofest India caller</div>
+    <p class="sub" style="margin:0">Enter the admin key from your .env file to open the dashboard.</p>
+    <input id="keyin" type="password" placeholder="Admin key" autocomplete="current-password">
+    <div class="err" id="loginerr"></div>
+    <button class="btn primary" id="loginbtn">Open dashboard</button>
+  </div>
+</section>
+
+<div id="app" class="hidden">
+  <header>
+    <div class="bar">
+      <div class="brand"><span class="mark"><i></i></span>Robofest India caller</div>
+      <nav role="tablist" id="tabs">
+        <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+        <button role="tab" data-tab="followups" aria-selected="false">Follow-ups <span id="fcount" class="chip c-blue hidden"></span></button>
+        <button role="tab" data-tab="calls" aria-selected="false">All calls</button>
+        <button role="tab" data-tab="dnc" aria-selected="false">Do not call</button>
+      </nav>
+      <div class="spacer"></div>
+      <div class="mode dry" id="mode"><span class="dot"></span><span id="modetext">Test mode</span></div>
+      <button class="btn" id="logout">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Overview -->
+    <section data-view="overview">
+      <div class="hero">
+        <div class="panel today">
+          <div class="row">
+            <div>
+              <h2>Calls started today</h2>
+              <div class="big" style="margin-top:10px"><span id="today">0</span><small id="cap">of 700</small></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;align-items:flex-end">
+              <div class="state" id="state"><span class="dot"></span><span id="statetext">Dialer stopped</span></div>
+              <div class="actions">
+                <button class="btn primary" id="startbtn">Start dialer</button>
+                <button class="btn stop hidden" id="stopbtn">Stop dialer</button>
+                <button class="btn" id="oncebtn">Run one batch</button>
+                <button class="btn" id="sendbtn">Send requested details</button>
+              </div>
+            </div>
+          </div>
+          <div class="track" role="progressbar" aria-label="Calls today against daily limit" id="trackwrap"><b id="trackfill" style="width:0"></b></div>
+          <div>
+            <h2 style="margin-bottom:10px">Phone lines</h2>
+            <div class="lines" id="lines"></div>
+          </div>
+          <div class="note hidden" id="drynote">Test mode is on. The dialer lists who it would call, but no real calls are placed. Change DRY_RUN to false in your .env file to go live.</div>
+          <div class="note window hidden" id="windownote">It is outside the calling window (9:00 to 20:00 IST). The dialer will wait until the window opens.</div>
+          <div class="sub" id="lasttick"></div>
+        </div>
+
+        <div class="panel">
+          <h2>How calls ended</h2>
+          <div class="bars" id="outcomes"></div>
+        </div>
+      </div>
+
+      <div class="facts" id="facts"></div>
+
+      <div class="panel">
+        <h2>Where every school stands</h2>
+        <div class="pipeline" id="pipeline"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </section>
+
+    <!-- Follow-ups -->
+    <section data-view="followups" class="hidden">
+      <div class="tools">
+        <input id="fsearch" type="search" placeholder="Search school, city or phone">
+        <div class="spacer" style="flex:1"></div>
+        <button class="btn" id="csvbtn">Download CSV</button>
+      </div>
+      <div class="wrap"><table>
+        <thead><tr><th>School</th><th>City</th><th>Phone</th><th>Result</th><th>Spoke with</th><th>Call back at</th><th>Send details via</th><th>Summary</th></tr></thead>
+        <tbody id="ftable"></tbody>
+      </table></div>
+    </section>
+
+    <!-- All calls -->
+    <section data-view="calls" class="hidden">
+      <div class="tools">
+        <input id="csearch" type="search" placeholder="Search school, city or phone">
+        <select id="cfilter" aria-label="Filter by result"><option value="">All results</option></select>
+      </div>
+      <div class="wrap"><table>
+        <thead><tr><th>School</th><th>City</th><th>Phone</th><th>Result</th><th>Length</th><th>Language</th><th>Summary</th></tr></thead>
+        <tbody id="ctable"></tbody>
+      </table></div>
+    </section>
+
+    <!-- Do not call -->
+    <section data-view="dnc" class="hidden">
+      <div class="panel narrow">
+        <h2>Add a number to the do-not-call list</h2>
+        <p class="sub" style="margin:6px 0 0">The number will never be dialled again. Use this when someone asks you to stop by email, WhatsApp or in person.</p>
+        <div class="form">
+          <input id="dncphone" placeholder="Phone number, e.g. 9876543210" inputmode="tel">
+          <input id="dncreason" placeholder="Reason (optional)">
+          <button class="btn primary" id="dncbtn">Add to do-not-call list</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const OUT = {
+  interested:["Interested","green"], info_pack:["Wants details","green"], callback:["Call back","blue"],
+  not_interested:["Not interested","grey"], wrong_number:["Wrong number","amber"],
+  do_not_call:["Do not call","red"], no_answer:["No answer","grey"], voicemail:["Voicemail","grey"],
+  failed:["Failed to connect","red"], no_result:["No result","amber"]
+};
+const COLORS = {green:"var(--green)",blue:"var(--blue)",grey:"var(--muted)",amber:"var(--amber)",red:"var(--red)"};
+const STATUS = {new:["Not called yet","var(--line)"],calling:["On a call now","var(--green)"],
+  interested:["Interested","var(--green)"],callback_requested:["Call back","var(--blue)"],
+  not_interested:["Not interested","var(--muted)"],wrong_number:["Wrong number","var(--amber)"],
+  do_not_call:["Do not call","var(--red)"],called:["Called","var(--blue)"]};
+
+let KEY = sessionStorage.getItem("adminKey") || "";
+let tab = "overview", timer = null, FOLLOW = [], CALLS = [];
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2600); }
+
+async function api(path, opts={}){
+  const r = await fetch(path, {...opts, headers:{"X-Admin-Key":KEY, "Content-Type":"application/json", ...(opts.headers||{})}});
+  if(r.status === 401){ signOut("That key was not accepted. Check ADMIN_KEY in your .env file."); throw new Error("401"); }
+  if(!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+function chip(outcome){
+  const [label,c] = OUT[outcome] || [outcome || "Waiting", "grey"];
+  return `<span class="chip c-${c}">${esc(label)}</span>`;
+}
+function mins(s){ return s ? `${Math.floor(s/60)}m ${String(s%60).padStart(2,"0")}s` : ""; }
+
+/* ---------- sign in / out ---------- */
+function signOut(msg){
+  sessionStorage.removeItem("adminKey"); KEY=""; clearInterval(timer);
+  $("app").classList.add("hidden"); $("login").classList.remove("hidden");
+  $("loginerr").textContent = msg || ""; $("keyin").focus();
+}
+async function signIn(){
+  KEY = $("keyin").value.trim() || KEY;
+  try{ await api("/api/overview"); }catch(e){ return; }
+  sessionStorage.setItem("adminKey", KEY);
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  show(tab); refresh(); clearInterval(timer); timer = setInterval(refresh, 8000);
+}
+$("loginbtn").onclick = signIn;
+$("keyin").onkeydown = e => { if(e.key==="Enter") signIn(); };
+$("logout").onclick = () => signOut("");
+
+/* ---------- tabs ---------- */
+function show(name){
+  tab = name;
+  document.querySelectorAll("[data-view]").forEach(s => s.classList.toggle("hidden", s.dataset.view !== name));
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
+  refresh();
+}
+$("tabs").onclick = e => { const b=e.target.closest("button[data-tab]"); if(b) show(b.dataset.tab); };
+
+/* ---------- overview ---------- */
+function renderOverview(o){
+  const m = $("mode");
+  m.className = "mode " + (o.dry_run ? "dry" : "live");
+  $("modetext").textContent = o.dry_run ? "Test mode: no real calls" : "Live: calls are being placed";
+  $("today").textContent = o.calls_today;
+  $("cap").textContent = "of " + o.daily_cap;
+  const pct = Math.min(100, Math.round(100 * o.calls_today / Math.max(1, o.daily_cap)));
+  $("trackfill").style.width = pct + "%";
+  $("trackwrap").setAttribute("aria-valuenow", pct);
+
+  const st = $("state"); st.classList.toggle("on", o.running);
+  $("statetext").textContent = o.running ? "Dialer running" : "Dialer stopped";
+  $("startbtn").classList.toggle("hidden", o.running);
+  $("stopbtn").classList.toggle("hidden", !o.running);
+  $("drynote").classList.toggle("hidden", !o.dry_run);
+  $("windownote").classList.toggle("hidden", o.in_window);
+
+  $("lines").innerHTML = Array.from({length:o.max_concurrent}, (_,i) =>
+    `<div class="line ${i < o.lines_in_use ? "busy":""}" title="${i < o.lines_in_use ? "On a call":"Free"}">${i+1}</div>`).join("") +
+    `<span class="sub" style="margin-left:6px">${o.lines_in_use} of ${o.max_concurrent} busy</span>`;
+
+  const lt = o.last_tick;
+  $("lasttick").textContent = !lt ? "" :
+    lt.error ? "Last check failed: " + lt.error :
+    `Last check: ${lt.dry_run ? "would call" : "started"} ${lt.started.length}` +
+    (lt.errors && lt.errors.length ? `, ${lt.errors.length} failed` : "") +
+    (lt.started.length ? " (" + lt.started.slice(0,3).map(x=>x.school).join(", ") + (lt.started.length>3?", …":"") + ")" : "");
+
+  const oc = o.calls_by_outcome, max = Math.max(1, ...Object.values(oc));
+  const rows = Object.entries(oc).sort((a,b)=>b[1]-a[1]);
+  $("outcomes").innerHTML = rows.length ? rows.map(([k,v]) => {
+    const [label,c] = OUT[k] || [k,"grey"];
+    return `<div class="bar-row"><span>${esc(label)}</span><div class="t"><b style="width:${100*v/max}%;background:${COLORS[c]}"></b></div><span class="n">${v}</span></div>`;
+  }).join("") : `<div class="empty">No finished calls yet. Results appear here after the first call ends.</div>`;
+
+  $("facts").innerHTML = [
+    [o.leads_total.toLocaleString("en-IN"), "schools in the list"], [o.calls_total, "calls made"], [o.suppressed, "on the do-not-call list"],
+    [o.avg_call_secs ? mins(Math.round(o.avg_call_secs)) : "–", "average call length"], [o.total_call_minutes, "minutes on the phone"]
+  ].map(([n,l]) => `<div><strong>${n}</strong><span>${l}</span></div>`).join("");
+
+  const ls = Object.entries(o.leads_by_status), total = Math.max(1, o.leads_total);
+  $("pipeline").innerHTML = ls.map(([k,v]) => `<i style="width:${100*v/total}%;background:${(STATUS[k]||["",'var(--muted)'])[1]}" title="${esc((STATUS[k]||[k])[0])}: ${v}"></i>`).join("");
+  $("legend").innerHTML = ls.map(([k,v]) => `<em style="--c:${(STATUS[k]||["",'var(--muted)'])[1]}">${esc((STATUS[k]||[k])[0])} ${v}</em>`).join("");
+}
+
+/* ---------- tables ---------- */
+function sendVia(r){
+  if(!r.notify_channel) return "";
+  const ch = ({whatsapp:"WhatsApp", sms:"Text message", email:"Email"})[r.notify_channel] || r.notify_channel;
+  return ch + (r.notify_contact ? " · " + r.notify_contact : "") + (r.notify_status === "sent" ? " · sent" : " · to send");
+}
+function renderFollow(){
+  const q = $("fsearch").value.toLowerCase();
+  const rows = FOLLOW.filter(r => !q || [r.institution_name,r.city,r.phone].join(" ").toLowerCase().includes(q));
+  $("ftable").innerHTML = rows.length ? rows.map(r => `<tr>
+    <td><strong>${esc(r.institution_name)}</strong></td><td>${esc(r.city)}</td><td class="num">${esc(r.phone)}</td>
+    <td>${chip(r.outcome)}</td><td>${esc(r.contact_name || r.contact_person)}</td><td>${esc(r.callback_time)}</td>
+    <td>${esc(sendVia(r))}${r.notify_status === "pending" && r.call_id ? ` <button class="btn" data-sent="${r.call_id}">Mark sent</button>` : ""}</td>
+    <td class="sum">${esc(r.summary)}</td></tr>`).join("")
+    : `<tr><td colspan="8" class="empty" style="padding:24px">${FOLLOW.length ? "No schools match that search." : "No follow-ups yet. Schools that sound interested or ask for a call back will be listed here."}</td></tr>`;
+}
+function renderCalls(){
+  const q = $("csearch").value.toLowerCase(), f = $("cfilter").value;
+  const rows = CALLS.filter(r => (!f || r.outcome === f) && (!q || [r.school,r.city,r.phone].join(" ").toLowerCase().includes(q)));
+  $("ctable").innerHTML = rows.length ? rows.map(r => `<tr>
+    <td><strong>${esc(r.school)}</strong></td><td>${esc(r.city)}</td><td class="num">${esc(r.phone)}</td>
+    <td>${r.outcome ? chip(r.outcome) : '<span class="chip c-green">On a call</span>'}</td>
+    <td class="num">${mins(r.duration_secs)}</td><td>${esc(({en:"English",hi:"Hindi",kn:"Kannada"})[r.language_used] || r.language_used)}</td>
+    <td class="sum">${esc(r.summary)}</td></tr>`).join("")
+    : `<tr><td colspan="7" class="empty" style="padding:24px">${CALLS.length ? "No calls match." : "No calls yet."}</td></tr>`;
+  const sel = $("cfilter"), have = new Set([...sel.options].map(o=>o.value));
+  CALLS.forEach(r => { if(r.outcome && !have.has(r.outcome)){ have.add(r.outcome); sel.add(new Option((OUT[r.outcome]||[r.outcome])[0], r.outcome)); } });
+}
+$("fsearch").oninput = renderFollow; $("csearch").oninput = renderCalls; $("cfilter").onchange = renderCalls;
+
+async function refresh(){
+  try{
+    const o = await api("/api/overview"); renderOverview(o);
+    if(tab === "followups" || tab === "overview"){ FOLLOW = await api("/api/followups"); renderFollow();
+      $("fcount").textContent = FOLLOW.length; $("fcount").classList.toggle("hidden", !FOLLOW.length); }
+    if(tab === "calls"){ CALLS = await api("/api/calls?limit=500"); renderCalls(); }
+  }catch(e){ /* sign-out is handled in api() */ }
+}
+
+/* ---------- actions ---------- */
+$("startbtn").onclick = async () => { await api("/campaign/start",{method:"POST"}); toast("Dialer started"); refresh(); };
+$("stopbtn").onclick  = async () => { await api("/campaign/stop",{method:"POST"}); toast("Dialer stopped"); refresh(); };
+$("oncebtn").onclick  = async () => {
+  const r = await api("/campaign/run-once?limit=" + 5, {method:"POST"});
+  toast(r.dry_run ? `Test mode: would call ${r.started.length}` : `Started ${r.started.length} call(s)`); refresh();
+};
+$("sendbtn").onclick = async () => {
+  const r = await api("/notifications/send-pending", {method:"POST"});
+  const skipped = r.skipped.length ? `, ${r.skipped.length} to send by hand` : "";
+  const errs = r.errors.length ? `, ${r.errors.length} failed` : "";
+  toast(r.dry_run ? `Test mode: would email ${r.sent.length}${skipped}` : `Emailed ${r.sent.length}${skipped}${errs}`); refresh();
+};
+$("ftable").onclick = async (e) => {
+  const id = e.target.dataset && e.target.dataset.sent;
+  if(!id) return;
+  await api(`/notifications/${id}/sent`, {method:"POST"}); toast("Marked as sent"); refresh();
+};
+$("csvbtn").onclick = async () => {
+  const r = await fetch("/export/followups.csv?key=" + encodeURIComponent(KEY));
+  const url = URL.createObjectURL(await r.blob()), a = document.createElement("a");
+  a.href = url; a.download = "robofest-followups.csv"; a.click(); URL.revokeObjectURL(url);
+};
+$("dncbtn").onclick = async () => {
+  const phone = $("dncphone").value.trim();
+  if(!phone){ toast("Enter a phone number first"); return; }
+  await api("/suppress",{method:"POST",body:JSON.stringify({phone, reason:$("dncreason").value.trim() || "manual opt-out"})});
+  $("dncphone").value = ""; $("dncreason").value = ""; toast("Added to the do-not-call list"); refresh();
+};
+
+/* ---------- start ---------- */
+(function init(){
+  const p = new URLSearchParams(location.search);
+  if(p.get("key")){ KEY = p.get("key"); history.replaceState(null, "", location.pathname); }
+  if(KEY) signIn(); else $("login").classList.remove("hidden");
+})();
+</script>
+</body>
+</html>
