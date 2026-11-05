@@ -26,3 +26,25 @@ audio/
 *.jsonl
 transcripts/
 data/
+
+.env
+
+# Temporary backups and generated test reports
+backup-*/
+*.bak
+*.bak-*
+*.backup*
+test-report.xml
+safety_audit_next.txt
+
+# Backup files with timestamp suffixes
+*.bak_*
+
+# Local diagnostic and test utilities
+/check_agent.py
+/simulate_webhook.py
+/fix-test.ps1
+/setup-test.ps1
+/start-dashboard.bat
+/stop-dashboard.bat
+/scripts/

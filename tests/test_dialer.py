@@ -1,4 +1,5 @@
-import asyncio
+﻿import asyncio
+import time
 from datetime import datetime
 
 import pytest
@@ -52,6 +53,7 @@ class FakeResponse:
 
 
 def test_place_call_returns_conversation_id(monkeypatch):
+    monkeypatch.setattr(config, 'DRY_RUN', False)
     import httpx
     seen = {}
 
@@ -68,6 +70,7 @@ def test_place_call_returns_conversation_id(monkeypatch):
 
 
 def test_place_call_fails_loudly_when_no_call_started(monkeypatch):
+    monkeypatch.setattr(config, 'DRY_RUN', False)
     import httpx
     monkeypatch.setattr(httpx, "post", lambda *a, **k: FakeResponse({"success": False, "message": "no"}))
     with pytest.raises(RuntimeError):
@@ -107,16 +110,41 @@ def test_scheduler_loop_starts_stops_and_survives_errors(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "s.db"))
     monkeypatch.setattr(config, "TICK_SECONDS", 0.01)
 
+    async def wait_for(condition, timeout=10.0):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if condition():
+                return True
+            await asyncio.sleep(0.01)
+        return False
+
     async def scenario():
         d = scheduler.Dialer()
         assert not d.running
         d.start()
         d.start()                                    # starting twice must not create two loops
-        await asyncio.sleep(0.15)
+        ok = await wait_for(lambda: d.last == {"selected": 0})
+        assert ok, f"loop did not recover: ticks={len(ticks)} last={d.last}"
         assert d.running and len(ticks) >= 2
-        assert d.last == {"selected": 0}
         d.stop()
-        await asyncio.sleep(0.05)
-        assert not d.running
+        assert await wait_for(lambda: not d.running)
 
     asyncio.run(scenario())
+
+
+
+def test_place_call_refuses_when_dry_run_enabled(monkeypatch):
+    import httpx
+
+    monkeypatch.setattr(config, "DRY_RUN", True)
+
+    def forbidden_post(*args, **kwargs):
+        raise AssertionError("HTTP request must not be sent in dry-run mode")
+
+    monkeypatch.setattr(httpx, "post", forbidden_post)
+
+    with pytest.raises(RuntimeError, match="DRY_RUN=true"):
+        dialer.place_call({
+            "phone": "+919876543210",
+            "institution_name": "Sample Public School"
+        })

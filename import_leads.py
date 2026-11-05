@@ -5,6 +5,7 @@ Usage:  python import_leads.py data/sample_leads.csv
 """
 import argparse
 
+from app import config
 from app.leads_db import connect, eligible_leads, import_csv
 
 ap = argparse.ArgumentParser()
@@ -15,7 +16,8 @@ ap.add_argument("--consent-evidence", default=None,
                 help="describe the evidence you hold; applied to rows with a blank consent_evidence")
 args = ap.parse_args()
 
-conn = connect()
+conn = connect(config.DB_PATH)
+print("Database:", config.DB_PATH)
 summary = import_csv(conn, args.csv_file, args.consent_source, args.consent_evidence)
 print("Import summary:", summary)
 

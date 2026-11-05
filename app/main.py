@@ -81,9 +81,9 @@ def campaign_status(x_admin_key: str = Header(default="")):
 
 
 @app.get("/export/followups.csv", response_class=PlainTextResponse)
-def export_followups(key: str = ""):
+def export_followups(x_admin_key: str = Header(default="")):
     """CSV of schools the Novatech team should contact (interested / info pack / callback)."""
-    require_admin(key)
+    require_admin(x_admin_key)
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["school", "city", "phone", "email", "contact_on_record", "outcome", "contact_name",

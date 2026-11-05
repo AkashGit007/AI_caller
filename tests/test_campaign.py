@@ -1,4 +1,4 @@
-import hashlib
+﻿import hashlib
 import hmac
 import json
 import time
@@ -138,3 +138,32 @@ def test_dashboard_api_and_page(tmp_path, monkeypatch):
     assert c.get("/api/followups", headers={"X-Admin-Key": "secret"}).json() == []
     page = c.get("/dashboard")
     assert page.status_code == 200 and "Robofest India caller" in page.text   # page itself holds no secrets
+
+
+def test_dry_run_does_not_release_stale_calls(tmp_path):
+    from datetime import timedelta
+
+    conn = make_db(tmp_path)
+    lead = conn.execute("SELECT id FROM leads LIMIT 1").fetchone()
+    stale_time = (datetime.now(IST) - timedelta(hours=2)).isoformat()
+
+    conn.execute(
+        "UPDATE leads SET status='calling', last_attempt_at=?, next_attempt_after=NULL WHERE id=?",
+        (stale_time, lead["id"])
+    )
+    conn.commit()
+
+    before = conn.execute(
+        "SELECT status, last_attempt_at, next_attempt_after FROM leads WHERE id=?",
+        (lead["id"],)
+    ).fetchone()
+
+    run_once(conn, lambda l: "should-not-call", limit=5,
+             max_concurrent=5, dry_run=True, now=DAY)
+
+    after = conn.execute(
+        "SELECT status, last_attempt_at, next_attempt_after FROM leads WHERE id=?",
+        (lead["id"],)
+    ).fetchone()
+
+    assert dict(after) == dict(before)

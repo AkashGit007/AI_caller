@@ -1,4 +1,4 @@
-"""Start one outbound call through ElevenLabs (Exotel outbound endpoint).
+﻿"""Start one outbound call through ElevenLabs (Exotel outbound endpoint).
 
 Prerequisite: your Exotel number is connected in ElevenLabs (run connect_exotel.py or use
 Agents > Phone numbers), which gives you an AGENT_PHONE_NUMBER_ID.
@@ -41,6 +41,9 @@ def build_payload(lead, now=None):
 
 
 def place_call(lead):
+    if config.DRY_RUN:
+        raise RuntimeError('Live calling is disabled: DRY_RUN=true')
+
     import httpx  # installed together with the elevenlabs package
 
     resp = httpx.post(

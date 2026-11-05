@@ -56,8 +56,23 @@ CREATE TABLE IF NOT EXISTS calls (
     notify_channel TEXT,                 -- whatsapp | sms | email (how the school wants the details)
     notify_contact TEXT,                 -- number/email they gave, if different from the one we called
     notify_status TEXT,                  -- pending | sent  (NULL = nothing to send)
-    notified_at TEXT
+    notified_at TEXT,
+    reservation_id INTEGER
 );
+CREATE TABLE IF NOT EXISTS campaign_reservations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    lead_id INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'reserved',
+    reserved_at TEXT NOT NULL,
+    resolved_at TEXT,
+    conversation_id TEXT UNIQUE,
+    error TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_reservations_status_time
+    ON campaign_reservations(status, reserved_at);
+CREATE INDEX IF NOT EXISTS idx_reservations_lead
+    ON campaign_reservations(lead_id);
+
 CREATE TABLE IF NOT EXISTS suppression (
     phone TEXT PRIMARY KEY,
     reason TEXT,
@@ -85,6 +100,8 @@ def connect(path: str = "data/leads.db") -> sqlite3.Connection:
 def _add_missing_call_columns(conn):
     """Databases created before the notify columns existed get them added in place (no data lost)."""
     have = {r["name"] for r in conn.execute("PRAGMA table_info(calls)")}
+    if "reservation_id" not in have:
+        conn.execute("ALTER TABLE calls ADD COLUMN reservation_id INTEGER")
     for col in ("notify_channel", "notify_contact", "notify_status", "notified_at"):
         if col not in have:
             conn.execute(f"ALTER TABLE calls ADD COLUMN {col} TEXT")
@@ -280,8 +297,9 @@ def record_call_result(conn, result):
 def release_stale_calls(conn, minutes=30):
     """Leads stuck in 'calling' (webhook never arrived) go back to the queue."""
     cutoff = (datetime.now(IST) - timedelta(minutes=minutes)).isoformat()
-    cur = conn.execute("UPDATE leads SET status='new' WHERE status='calling' AND last_attempt_at < ?",
-                       (cutoff,))
+    retry_at = (datetime.now(IST) + timedelta(hours=24)).isoformat()
+    cur = conn.execute("UPDATE leads SET status='new', next_attempt_after=? "
+                       "WHERE status='calling' AND last_attempt_at < ?", (retry_at, cutoff))
     conn.commit()
     return cur.rowcount
 

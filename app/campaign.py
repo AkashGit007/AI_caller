@@ -4,7 +4,8 @@ from app.leads_db import (calls_started_today, count_calling, eligible_leads, ma
 
 
 def run_once(conn, dialer, limit=5, max_concurrent=2, dry_run=True, now=None, daily_cap=None):
-    release_stale_calls(conn)
+    if not dry_run:
+        release_stale_calls(conn)
     slots = max(0, max_concurrent - count_calling(conn))
     take = min(limit, slots)
     if daily_cap is not None:

@@ -410,9 +410,17 @@ $("ftable").onclick = async (e) => {
   await api(`/notifications/${id}/sent`, {method:"POST"}); toast("Marked as sent"); refresh();
 };
 $("csvbtn").onclick = async () => {
-  const r = await fetch("/export/followups.csv?key=" + encodeURIComponent(KEY));
+  const r = await fetch("/export/followups.csv", {
+    headers: {"X-Admin-Key": KEY}
+  });
+  if(r.status === 401){
+    signOut("Session expired. Please sign in again.");
+    return;
+  }
+  if(!r.ok) throw new Error("CSV export failed: " + r.status);
   const url = URL.createObjectURL(await r.blob()), a = document.createElement("a");
-  a.href = url; a.download = "robofest-followups.csv"; a.click(); URL.revokeObjectURL(url);
+  a.href = url; a.download = "robofest-followups.csv"; a.click();
+  URL.revokeObjectURL(url);
 };
 $("dncbtn").onclick = async () => {
   const phone = $("dncphone").value.trim();
@@ -423,8 +431,6 @@ $("dncbtn").onclick = async () => {
 
 /* ---------- start ---------- */
 (function init(){
-  const p = new URLSearchParams(location.search);
-  if(p.get("key")){ KEY = p.get("key"); history.replaceState(null, "", location.pathname); }
   if(KEY) signIn(); else $("login").classList.remove("hidden");
 })();
 </script>
